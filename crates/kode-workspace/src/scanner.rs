@@ -63,17 +63,17 @@ impl Issues {
     }
 }
 fn hidden(entry: &ignore::DirEntry) -> bool {
-    if entry.file_name().to_string_lossy().starts_with('.') {
-        return true;
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        entry
-            .metadata()
-            .is_ok_and(|metadata| metadata.file_attributes() & 0x2 != 0)
-    }
-    #[cfg(not(windows))]
+    entry.file_name().to_string_lossy().starts_with('.') || hidden_attribute(entry)
+}
+#[cfg(windows)]
+fn hidden_attribute(entry: &ignore::DirEntry) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    entry
+        .metadata()
+        .is_ok_and(|metadata| metadata.file_attributes() & 0x2 != 0)
+}
+#[cfg(not(windows))]
+fn hidden_attribute(_entry: &ignore::DirEntry) -> bool {
     false
 }
 fn directory_readable(_entry: &ignore::DirEntry) -> bool {

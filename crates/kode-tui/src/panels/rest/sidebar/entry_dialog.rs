@@ -166,10 +166,16 @@ impl EntryDialog {
         } else {
             0
         };
-        for index in first..(first + rows).min(count) {
-            geometry.fields[index] = Rect::new(
+        let shown = geometry
+            .fields
+            .iter_mut()
+            .take(count)
+            .skip(first)
+            .take(rows);
+        for (row, field) in (0..).zip(shown) {
+            *field = Rect::new(
                 inner.x + label_width,
-                inner.y + (index - first) as u16,
+                inner.y + row,
                 inner.width.saturating_sub(label_width),
                 1,
             );
