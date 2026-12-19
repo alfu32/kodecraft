@@ -1,4 +1,5 @@
 //! kode-platform: migration component; implementation status is tracked in DASHBOARD.md.
+pub mod browser;
 pub mod clipboard;
 pub mod files;
 pub mod jobs;

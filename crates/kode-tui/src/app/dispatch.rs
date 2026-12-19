@@ -155,6 +155,12 @@ impl AppState {
             self.shell_requested = true;
             return self.drain_ui();
         }
+        if self.coffee.open {
+            if self.coffee.dispatch_popup(event) {
+                self.open_url_requested = Some(crate::widgets::coffee::URL);
+            }
+            return Ok(());
+        }
         if self.pending_picker.is_some()
             && matches!(event, InputEvent::Key(input) if input.key == Key::Escape)
         {
@@ -215,6 +221,11 @@ impl AppState {
             self.git
                 .dispatch(event, &mut self.documents, &mut self.focus)?;
             return self.drain_ui();
+        }
+        if self.coffee.pressed(event) {
+            self.cancel_editor_pointer_work();
+            self.coffee.open = true;
+            return Ok(());
         }
         if matches!(global, Some(input) if (input.modifiers.alt || (input.modifiers.ctrl && input.modifiers.shift)) && matches!(input.key, Key::Character('f')))
         {

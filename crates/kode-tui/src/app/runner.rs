@@ -122,6 +122,13 @@ async fn event_loop(
                 runtime.state.notice = error.to_string();
             }
         }
+        if let Some(url) = runtime.state.open_url_requested.take() {
+            needs_paint = true;
+            runtime.state.notice = match kode_platform::browser::open(url) {
+                Ok(()) => format!("Opening {url}"),
+                Err(error) => format!("Cannot open a browser ({error}); visit {url}"),
+            };
+        }
         if std::mem::take(&mut runtime.state.shell_requested) {
             needs_paint = true;
             use std::io::Write;

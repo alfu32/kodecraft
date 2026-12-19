@@ -252,6 +252,8 @@ pub struct AppState {
     pub window_focused: bool,
     pub quit_requested: bool,
     pub shell_requested: bool,
+    pub coffee: crate::widgets::coffee::Coffee,
+    pub open_url_requested: Option<&'static str>,
     pub switch_requested: Option<PathBuf>,
     pub clipboard: Arc<ClipboardService>,
     pub clock: Arc<dyn Clock>,
@@ -346,6 +348,8 @@ impl AppState {
             window_focused: true,
             quit_requested: false,
             shell_requested: false,
+            coffee: Default::default(),
+            open_url_requested: None,
             switch_requested: None,
             clipboard,
             clock,
@@ -1203,9 +1207,12 @@ impl AppState {
         };
         if self.active_sql().is_some() {
             let outer = geometry.viewer;
-            let columns = (outer.width / 11).clamp(1, 6);
+            let toolbar_width = outer
+                .width
+                .saturating_sub(crate::widgets::coffee::button_width(outer.width));
+            let columns = (toolbar_width / 11).clamp(1, 6);
             let toolbar_height = 6_u16.div_ceil(columns).min(outer.height.saturating_sub(4));
-            geometry.sql_toolbar = Rect::new(outer.x, outer.y, outer.width, toolbar_height);
+            geometry.sql_toolbar = Rect::new(outer.x, outer.y, toolbar_width, toolbar_height);
             let context_height = u16::from(outer.height > toolbar_height + 4);
             geometry.sql_context = Rect::new(
                 outer.x,
@@ -1364,10 +1371,12 @@ impl AppState {
                 cursor = caret;
             }
         } else if let Some(view) = &mut self.image {
+            view.reserved = crate::widgets::coffee::button_width(geometry.viewer.width);
             view.render(geometry.viewer, buffer, theme)?;
         } else if let Some(path) = &self.active_hex
             && let Some(view) = self.hexes.get_mut(path)
         {
+            view.reserved = crate::widgets::coffee::button_width(geometry.viewer.width);
             cursor = view.render(geometry.viewer, buffer, theme, &self.focus);
         } else {
             Paragraph::new(if self.splash { "Kode\n\nSelect a file to begin editing.\nSource scanning runs in the background.\nPress Enter to dismiss this screen." } else { "Select a file from the project." }).wrap(Wrap { trim: false }).render(geometry.viewer, buffer);
@@ -1414,6 +1423,14 @@ impl AppState {
         } else {
             draw_text(geometry.status, buffer, &status, theme.style("content"));
         }
+        // Drawn before the dialogs so that they stay on top.
+        let top_row = Rect::new(
+            geometry.viewer.x,
+            area.y,
+            geometry.viewer.width,
+            area.height.min(1),
+        );
+        self.coffee.render_button(top_row, buffer);
         if let Some(dialog) = &mut self.search {
             cursor = dialog.render(area, buffer, theme, &self.documents, &self.focus)?;
         }
@@ -1451,6 +1468,10 @@ impl AppState {
         }
         if let Some(active) = &mut self.path_picker {
             cursor = active.picker.render(area, buffer, theme);
+        }
+        self.coffee.render_popup(area, buffer, theme);
+        if self.coffee.open {
+            cursor = None;
         }
         Ok(cursor)
     }

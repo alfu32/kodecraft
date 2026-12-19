@@ -53,6 +53,8 @@ pub struct ImageView {
     pub path: PathBuf,
     pub mime: String,
     pub settings: ImageSettings,
+    /// Columns left free at the right of the header row.
+    pub reserved: u16,
     pub error: Option<String>,
     pub cells: Option<CellImage>,
     pub pending: Option<JobTag>,
@@ -81,6 +83,7 @@ impl ImageView {
             path,
             mime,
             settings,
+            reserved: 0,
             error: None,
             cells: None,
             pending: None,
@@ -266,7 +269,7 @@ impl ImageView {
             self.work.clear();
             return Ok(());
         }
-        let header = Rect::new(area.x, area.y, area.width, 1);
+        let header = Rect::new(area.x, area.y, area.width.saturating_sub(self.reserved), 1);
         let controls = "[mode] [more]";
         draw_text(
             header,
@@ -279,10 +282,10 @@ impl ImageView {
             ),
             theme.style("image-header"),
         );
-        if area.width >= controls.len() as u16 {
-            let x = area.right() - controls.len() as u16;
+        if header.width >= controls.len() as u16 {
+            let x = header.right() - controls.len() as u16;
             self.toggle = Rect::new(x, area.y, 6, 1);
-            self.more = Rect::new(x + 7, area.y, 6, 1).intersection(area);
+            self.more = Rect::new(x + 7, area.y, 6, 1).intersection(header);
             draw_text(
                 Rect::new(x, area.y, controls.len() as u16, 1),
                 buffer,

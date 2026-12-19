@@ -51,6 +51,8 @@ pub struct HexView {
     pub buffer: ByteBuffer,
     pub scroll_row: usize,
     pub modified: bool,
+    /// Columns left free at the right of the header row.
+    pub reserved: u16,
     pub find: find::FindBar,
     width: usize,
     area: Rect,
@@ -76,6 +78,7 @@ impl HexView {
             modified: false,
             find: find::FindBar::new()?,
             width: 16,
+            reserved: 0,
             area: Rect::default(),
             body: Rect::default(),
             horizontal: 0,
@@ -615,7 +618,8 @@ impl HexView {
         }
         let labels = [("[8]", 8), ("[16]", 16), ("[32]", 32), ("[Find]", 0)];
         let controls_width: u16 = labels.iter().map(|(label, _)| label.len() as u16).sum();
-        let title_width = area.width.saturating_sub(controls_width);
+        let header_width = area.width.saturating_sub(self.reserved);
+        let title_width = header_width.saturating_sub(controls_width);
         draw_text(
             Rect::new(area.x, area.y, title_width, 1),
             buffer,
@@ -637,7 +641,7 @@ impl HexView {
             let hit = Rect::new(
                 x,
                 area.y,
-                (label.len() as u16).min(area.right().saturating_sub(x)),
+                (label.len() as u16).min((area.x + header_width).saturating_sub(x)),
                 1,
             );
             draw_text(

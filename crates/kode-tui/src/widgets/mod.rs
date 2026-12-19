@@ -1,3 +1,4 @@
+pub mod coffee;
 pub mod controls;
 pub mod diagnostic;
 pub mod dialog;
